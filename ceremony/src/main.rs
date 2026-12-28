@@ -107,7 +107,7 @@ fn quorum_sign(keys: &Keys, who: &[u16], digest: B256) -> Result<Value> {
 }
 
 fn register(keys: &Keys, setup: &Setup) -> Result<Value> {
-    let (wallet, t, n) = (keys.group.address(), keys.group.threshold, keys.group.len());
+    let (wallet, t, n) = (keys.group.address(), keys.group.threshold, keys.group.size());
     let backup = backups(keys)?;
     let mut list: Vec<B256> = backup.iter().map(BackupKey::public).collect();
     list.sort_unstable();

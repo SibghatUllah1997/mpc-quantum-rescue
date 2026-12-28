@@ -67,7 +67,7 @@ impl GroupWallet {
         Ok(Self { threshold, shares })
     }
 
-    pub fn len(&self) -> u16 {
+    pub fn size(&self) -> u16 {
         self.shares.len() as u16
     }
 
@@ -80,7 +80,7 @@ impl GroupWallet {
     pub fn sign(&self, signers: &[u16], preimage: &[u8]) -> Result<[u8; 65]> {
         ensure!(signers.len() == usize::from(self.threshold), "exactly t signers take part");
         ensure!(signers.windows(2).all(|w| w[0] < w[1]), "signers must be distinct and ascending");
-        ensure!(signers.iter().all(|i| *i < self.len()), "unknown signer");
+        ensure!(signers.iter().all(|i| *i < self.size()), "unknown signer");
 
         let eid = session();
         let hash = Keccak256::new_with_prefix(preimage);

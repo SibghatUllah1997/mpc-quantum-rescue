@@ -175,6 +175,13 @@ contract AttacksTest is Base {
         vault.executeByQuorum(calls, NEVER, 2, keys, _positions(0, 1), sigs);
     }
 
+    function test_groupSignaturesCannotBeReplayed() public {
+        bytes memory sig = _groupSign(vault.spendDigest(SAFE, 0.1 ether, 0, NEVER));
+        vault.spend(payable(SAFE), 0.1 ether, NEVER, sig);
+        vm.expectRevert(RescueVault.BadGroupSignature.selector);
+        vault.spend(payable(SAFE), 0.1 ether, NEVER, sig);
+    }
+
     function test_rescueIsBoundToVaultAndChain() public {
         RescueVault other = new RescueVault(group, 2, keys, _policy(), verifier);
         vm.deal(address(other), 100 ether);
@@ -194,18 +201,23 @@ contract AttacksTest is Base {
         vault.executeByQuorum(calls, NEVER, 2, keys, _positions(0, 1), sigs);
     }
 
-    /// Lists go A, B, A. A message signed under the first A must not wake up under the second.
+    /// Lists go A, B, A, changed through the slow group path, which does not use the quorum's counter.
+    /// A message signed under the first A must not wake up under the second.
     function test_oldQuorumSignaturesDieWithTheList() public {
         RescueVault.Call[] memory stale = _one(THIEF, 100 ether, "");
-        bytes[] memory old = _quorumSigs(vault.quorumDigest(stale, 1, NEVER), 0, 1);
-        bytes32[] memory a = keys;
-        bytes32[] memory b = _makeKeys("b", 3);
-        _quorum(_self(abi.encodeCall(vault.setQuorum, (2, b))));
-        keys = b;
-        _quorum(_self(abi.encodeCall(vault.setQuorum, (2, a))));
-        keys = a;
+        bytes[] memory old = _quorumSigs(vault.quorumDigest(stale, 0, NEVER), 0, 1);
+        _groupSetsQuorum(_makeKeys("b", 3));
+        _groupSetsQuorum(keys);
+        assertEq(vault.quorumHash(), keccak256(abi.encode(uint256(2), keys)));
         vm.expectRevert(abi.encodeWithSelector(RescueVault.BadQuorumSignature.selector, 0));
         vault.executeByQuorum(stale, NEVER, 2, keys, _positions(0, 1), old);
+    }
+
+    function _groupSetsQuorum(bytes32[] memory list) internal {
+        RescueVault.Call[] memory calls = _self(abi.encodeCall(vault.setQuorum, (2, list)));
+        (, uint256 nonce) = _queue(calls);
+        skip(30 days);
+        vault.executeQueued(calls, nonce);
     }
 
     function test_deadlinesHold() public {

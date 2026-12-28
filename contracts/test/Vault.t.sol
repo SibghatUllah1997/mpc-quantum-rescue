@@ -24,7 +24,10 @@ contract VaultTest is Base {
         bytes memory sig = _groupSign(vault.spendDigest(SAFE, 1, vault.groupNonce(), NEVER));
         vm.expectRevert(RescueVault.OverDailyLimit.selector);
         vault.spend(payable(SAFE), 1, NEVER, sig);
-        skip(1 days);
+        skip(1 days - 1);
+        vm.expectRevert(RescueVault.OverDailyLimit.selector);
+        vault.spend(payable(SAFE), 1, NEVER, sig);
+        skip(1);
         _spend(SAFE, 1 ether);
         assertEq(SAFE.balance, 2 ether);
     }
