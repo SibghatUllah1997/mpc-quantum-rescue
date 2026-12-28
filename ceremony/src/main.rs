@@ -172,7 +172,10 @@ fn fixtures(keys: &Keys, m: u64) -> Result<Value> {
     )?;
     let sweep = Call { target: safe, value: U256::from(100) * ether, data: Bytes::new() };
     let lock = Call { target: vault, value: U256::ZERO, data: lockGroupKeyCall {}.abi_encode().into() };
-    let rescue = QuorumExecute { calls: vec![lock, sweep.clone()], nonce: U256::ZERO, deadline: U256::MAX };
+    // The lock goes out alone. In one batch with a fixed amount, a forger could spend one wei first and
+    // make the whole batch fail, lock included.
+    let lock = QuorumExecute { calls: vec![lock], nonce: U256::ZERO, deadline: U256::MAX };
+    let rescue = QuorumExecute { calls: vec![sweep.clone()], nonce: U256::from(1), deadline: U256::MAX };
     let drill = Drill { note: keccak256("drill 1") };
     let spend = Spend { to: safe, amount: ether, nonce: U256::ZERO, deadline: U256::MAX };
     let queue = Queue { calls: vec![sweep], nonce: U256::from(1), deadline: U256::MAX };
@@ -184,6 +187,7 @@ fn fixtures(keys: &Keys, m: u64) -> Result<Value> {
                           "transcript": registration["registration"]["transcript"] },
         "spend": group_sign(keys, &group, &spend, chain_id, vault)?,
         "queue": group_sign(keys, &group, &queue, chain_id, vault)?,
+        "lock": quorum_sign(keys, &rescuers, digest(&lock, &d))?,
         "rescue": quorum_sign(keys, &rescuers, digest(&rescue, &d))?,
         "drill": quorum_sign(keys, &rescuers, digest(&drill, &d))?,
     }))
