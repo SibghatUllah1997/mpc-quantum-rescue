@@ -1,0 +1,23 @@
+[package]
+name = "ceremony"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Registration ceremony and rescue signing for a threshold wallet, with test keys only"
+
+[dependencies]
+alloy-primitives = { version = "1", features = ["serde", "k256"] }
+alloy-sol-types = { version = "1", features = ["eip712-serde"] }
+anyhow = "1"
+cggmp24 = { version = "0.7.0", default-features = false, features = ["std", "suite-secp256k1", "backend-rug"] }
+hex = "0.4"
+rand = { version = "0.8" }
+round-based = { version = "0.4", features = ["derive", "sim"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha3 = "0.10"
+slh-dsa = { version = "0.2.0", features = ["alloc"] }
+
+[profile.dev.package."*"]
+opt-level = 3
