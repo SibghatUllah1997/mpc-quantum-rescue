@@ -2,3 +2,4 @@ contracts/out/
 contracts/cache/
 contracts/broadcast/
 ceremony/target/
+watcher/target/
